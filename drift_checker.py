@@ -1,7 +1,18 @@
 from pathlib import Path
+import time
+from datetime import datetime
 
 GOLDEN_FILE = Path("golden_config.cfg")
 RUNNING_FILE = Path("r1_running_config.cfg")
+DRIFT_DIR = "drifts"
+
+def make_drift_path(output_dir: str = "drifts") -> Path:
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    date = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    timestamp = int(time.time())
+    return out_dir / f"drift_{date} - {timestamp}.txt"
+
 
 # Parses unnecessary lines and removes characters
 def load_clean_lines(path:Path) -> list[str]:
@@ -25,6 +36,8 @@ def load_clean_lines(path:Path) -> list[str]:
 def main() -> None:
     golden_lines = load_clean_lines(GOLDEN_FILE)
     running_lines = load_clean_lines(RUNNING_FILE)
+    drift_path = make_drift_path(DRIFT_DIR)
+
 
     # Get added lines that were added to the "running-config"
     added = [
@@ -39,19 +52,25 @@ def main() -> None:
         if line not in running_lines
     ]
 
+    output: list[str] = []
+
+
     if not added and not removed:
-        print("OK: No changes")
+        output.append("OK: No changes")
         return
 
     if removed:
-        print("UPDATE: Changes were modified")
         for line in removed:
-            print(f"REMOVED: -{line}")
+            output.append(f"REMOVED: -{line}")
 
     if added:
-        print("UPDATE: Changes were modified")
         for line in added:
-            print(f"ADDED: -{line}")
+            output.append(f"ADDED: -{line}")
+
+    report = "\n".join(output) + "\n"
+
+    print(report, end="")
+    drift_path.write_text(report, encoding="utf-8")
 
 if __name__ == "__main__":
     main()
