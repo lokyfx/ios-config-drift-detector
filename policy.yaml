@@ -1,0 +1,81 @@
+fail_on_severity: 3
+
+severities:
+  0: # emergency
+    - "line vty 0 4"
+    - "ip route 0.0.0.0 0.0.0.0"
+    - "no ip routing"
+    - "shutdown"
+    - "aaa new-model"
+    - "switchport mode trunk"
+    - "switchport mode access"
+
+  1: # alerts
+    - "username .* privilege 15"
+    - "enable secret"
+    - "tacacs server"
+    - "radius server"
+    - "router bgp"
+    - "router ospf"
+    - "neighbor .* remote-as"
+    - "crypto isakmp key"
+
+  2: # critical
+    - "ip access-list extended"
+    - "ip access-list standard"
+    - "permit ip any any"
+    - "ip access-group"
+    - "standby .* ip"
+    - "vrrp .* ip"
+    - "crypto map"
+    - "spanning-tree mode"
+
+  3: # errors
+    - "ip address"
+    - "no vlan"
+    - "switchport access vlan"
+    - "switchport trunk allowed vlan"
+    - "ip helper-address"
+    - "ip nat inside"
+    - "ip nat outside"
+    - "channel-group"
+
+  4: # warnings
+    - "transport input telnet"
+    - "snmp-server community public"
+    - "snmp-server community private"
+    - "no service password-encryption"
+    - "ip http server"
+    - "cdp run"
+    - "spanning-tree portfast"
+    - "spanning-tree bpduguard"
+
+  5: # notifications
+    - "ip route"
+    - "ntp server"
+    - "logging host"
+    - "logging trap"
+    - "snmp-server host"
+    - "ip name-server"
+    - "ip domain-name"
+    - "vlan"
+
+  6: # informational
+    - "description"
+    - "banner motd"
+    - "banner login"
+    - "hostname"
+    - "clock timezone"
+    - "logging buffered"
+    - "alias exec"
+    - "archive"
+
+  7: # debugging
+    - "monitor session"
+    - "service timestamps"
+    - "logging console"
+    - "logging monitor"
+    - "debug"
+    - "ntp clock-period"
+    - "Last configuration change"
+    - "Current configuration"
