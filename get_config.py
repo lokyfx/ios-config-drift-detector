@@ -46,7 +46,7 @@ load_dotenv()
 
 ssh_pass = os.getenv("SSH_KEY_R1")
 if not ssh_pass:
-    raise ValueError("Nincs SSH jelszó a .env fájlban (SSH_KEY_R1)")
+    raise ValueError("No SSH key in .env file (SSH_KEY_R1)")
 
 # Target device connection parameters
 device = {
