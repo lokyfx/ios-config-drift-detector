@@ -33,6 +33,22 @@ def load_clean_lines(path:Path) -> list[str]:
     return clean
 
 
+def get_drift_entries(source: list[str], reference: list[str]) -> list[tuple[str, str | None]]:
+    entries: list[tuple[str, str | None]] = []
+    current_interface: str | None = None
+
+    for line in source:
+        stripped = line.strip()
+        if line and not line[0].isspace():
+            current_interface = stripped if stripped.startswith("interface ") else None
+        if stripped.startswith("interface "):
+            current_interface = stripped
+        if line not in reference:
+            entries.append((line, current_interface))
+
+    return entries
+
+
 def main() -> None:
     golden_lines = load_clean_lines(GOLDEN_FILE)
     running_lines = load_clean_lines(RUNNING_FILE)
@@ -40,17 +56,8 @@ def main() -> None:
 
 
     # Get added lines that were added to the "running-config"
-    added = [
-        line
-        for line in running_lines
-        if line not in golden_lines
-    ]
-
-    removed = [
-        line
-        for line in golden_lines
-        if line not in running_lines
-    ]
+    added = get_drift_entries(running_lines, golden_lines)
+    removed = get_drift_entries(golden_lines, running_lines)
 
     output: list[str] = []
 
@@ -60,11 +67,15 @@ def main() -> None:
         return
 
     if removed:
-        for line in removed:
+        for line, interface in removed:
+            if interface:
+                output.append(f"CONTEXT: {interface}")
             output.append(f"REMOVED: -{line}")
 
     if added:
-        for line in added:
+        for line, interface in added:
+            if interface:
+                output.append(f"CONTEXT: {interface}")
             output.append(f"ADDED: -{line}")
 
     report = "\n".join(output) + "\n"

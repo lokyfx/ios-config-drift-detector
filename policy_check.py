@@ -9,13 +9,17 @@ drifts_dir = Path("drifts")
 DRIFT_FILE_RE = re.compile(r"^drift_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}\s*-\s*(\d+)\.txt$")
 
 #Load policy file
-def load_policy(path:Path) -> tuple[int, dict[int, list[str]]]:
+def load_policy(path: Path) -> tuple[int, dict[int, list[str]], dict[int, set[str]]]:
     with path.open("r", encoding="utf-8") as f:
         policy = yaml.safe_load(f)
 
     fail_on_severity = int(policy["fail_on_severity"])
     severities = policy.get("severities") or {}
-    return fail_on_severity, severities
+    protected = {
+        int(level): set(interfaces or [])
+        for level, interfaces in (policy.get("protected_interfaces") or {}).items()
+    }
+    return fail_on_severity, severities, protected
 
 
 #Getting the latest drift log file
@@ -34,21 +38,27 @@ def get_latest_drift_file(directory: Path) -> Path:
     return latest
 
 #Loading the drift file and parsing to remove unnecessary "ADDED|REMOVED"
-def load_drifts(path: Path) -> list[str]:
+#UPDATE: Loading acutal interface when "shutdown" key and comapring to "protected_interfaces"
+def load_drifts(path: Path) -> list[tuple[str, str | None]]:
     raw_lines = path.read_text(encoding="utf-8").splitlines()
 
-    lines: list[str] = []
+    lines: list[tuple[str, str | None]] = []
+    pending_interface: str | None = None
     for line in raw_lines:
         line = line.strip()
         if not line:
             continue
+        if line.startswith("CONTEXT:"):
+            pending_interface = line.removeprefix("CONTEXT:").strip()
+            continue
         cleaned = re.sub(r"^(ADDED|REMOVED):\s*-\s*", "", line).strip()
         if cleaned:
-            lines.append(cleaned)
+            lines.append((cleaned, pending_interface))
+            pending_interface = None
     return lines
 
 #Check for violations based on parsed drift data and severities YAML file
-def check_violation(data: list[str], severities: dict[int, list[str]]) -> list[tuple[int,str,str]]:
+def check_violation(data: list[tuple[str, str | None]], severities: dict[int, list[str]], protected: dict[int, set[str]]) -> list[tuple[int, str, str]]:
     violations: list[tuple[int, str, str]] = []
 
     rules: list[tuple[int,str,re.Pattern[str]]]=[]
@@ -59,9 +69,15 @@ def check_violation(data: list[str], severities: dict[int, list[str]]) -> list[t
         for pattern in patterns:
             rules.append((level_int, pattern, re.compile(pattern)))
 
-    for line in data:
+    for line, interface in data:
         for level_int, pattern, regex in rules:
+            protected_at_level = protected.get(level_int)
             if regex.search(line):
+                if protected_at_level is not None:
+                    if interface is not None and interface not in protected_at_level:
+                        continue
+                    if interface is None and line == "shutdown":
+                        continue
                 violations.append((level_int, pattern, line))
 
     return violations
@@ -74,10 +90,10 @@ def get_blocking(violations: list[tuple[int, str, str]], threshold: int) -> list
     return blocking
 
 if __name__ == "__main__":
-    fail_on_severity, severities = load_policy(policy_path)
+    fail_on_severity, severities, protected = load_policy(policy_path)
     latest_drift_path = get_latest_drift_file(drifts_dir)
     drifts = load_drifts(latest_drift_path)
-    violations = check_violation(drifts, severities)
+    violations = check_violation(drifts, severities, protected)
     blocking = get_blocking(violations, fail_on_severity)
 
     print(f"Violations", violations)

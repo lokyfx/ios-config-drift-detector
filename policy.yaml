@@ -1,11 +1,15 @@
 fail_on_severity: 3
+protected_interfaces:
+  0:
+    - "interface GigabitEthernet0/0"
+    - "interface GigabitEthernet0/1"
 
 severities:
   0: # emergency
     - "line vty 0 4"
     - "ip route 0.0.0.0 0.0.0.0"
     - "no ip routing"
-    - "shutdown"
+    - "^shutdown$"
     - "aaa new-model"
     - "switchport mode trunk"
     - "switchport mode access"
