@@ -2,12 +2,34 @@
 # Note for users: If targeting a newer router/image with modern SSH algorithms,
 # you can safely ignore or remove the legacy KEX and host-key workaround below.
 
+from dataclasses import dataclass
 import os
+from pathlib import Path
+from typing import Any
 import paramiko
 from dotenv import load_dotenv
 from netmiko import ConnectHandler
 from paramiko.kex_group1 import KexGroup1
 from paramiko.kex_group14 import KexGroup14
+import yaml
+import subprocess
+import time
+from datetime import datetime
+
+
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_OUT= Path("snapshots")
+if not CONFIG_OUT:
+    CONFIG_OUT.mkdir(parents=True, exist_ok= True)
+
+
+
+def get_inventory_path() -> Path:
+    env_path = os.getenv("INVENTORY_FILE")
+    if env_path:
+        path = Path(env_path)
+        return path if path.is_absolute() else BASE_DIR / path
+    return BASE_DIR / "inventory" / "inventory.yaml"
 
 # Safely remove if requirements are met in the above section (from *** to ***)
 # ***
@@ -44,27 +66,80 @@ for key_alg in ("ssh-rsa",):
 # Load environment variables from .env
 load_dotenv()
 
-ssh_pass = os.getenv("SSH_KEY_R1")
-if not ssh_pass:
-    raise ValueError("No SSH key in .env file (SSH_KEY_R1)")
+@dataclass
+class DeviceCreds:
+    user: str
+    password: str | None = None
 
-# Target device connection parameters
-device = {
-    "device_type": "cisco_ios",
-    "host": "192.168.122.10",
-    "username": "admin",
-    "password": ssh_pass,
-    "secret": ssh_pass,
-}
+def load_inventory(path: str | Path = "inventory.yaml") -> dict[str, dict[str, Any]]:
+    inv_path = Path(path)
+    if not inv_path.exists():
+        raise FileNotFoundError(f"Inventory file not found: {inv_path}")
 
-# Connect via SSH, enter enable mode, pull running-config
-with ConnectHandler(**device) as connection:
-    if device["secret"]:
-        connection.enable()
-    running_config = connection.send_command("show running-config")
+    data = yaml.safe_load(inv_path.read_text(encoding="utf-8")) or {}
+    devices = data.get("devices")
+    if not devices:
+        raise ValueError(f"No devices found in inventory file: {inv_path}")
+    return devices
 
-# Write retrieved config to local file
-with open("r1_running_config.cfg", "w", encoding="utf-8") as f:
-    f.write(running_config)
 
-print("Config saved for R1.")
+def load_device_params(name: str, dev: dict[str, Any]) -> dict[str, Any]:
+    host = dev.get("host")
+    if not host:
+        raise ValueError(f"Missing 'host' for device: '{name} in inventory.yaml")
+
+    port = int(dev.get("port", 22))
+    prefix = (dev.get("env_prefix") or name).upper()
+
+    user = os.getenv(f"{prefix}_USER")
+    password = os.getenv(f"{prefix}_PASS")
+    secret = os.getenv(f"{prefix}_SECRET")  #Secret is needed
+
+    if not user:
+        raise ValueError(f"Missing SSH user in .env: ({p}_USER)")
+    if not password:
+        raise ValueError(f"Missing SSH password in .env: ({p}_PASS)")
+
+    device: dict[str, Any] = {
+        "device_type": dev.get("device_type", "cisco_ios"),
+        "host": host,
+        "port": port,
+        "username": user,
+        "password": password,
+    }
+
+    if secret:
+        device["secret"] = secret
+
+    return device
+
+test_devices = load_inventory(get_inventory_path())
+
+for name, dev in test_devices.items():
+    transport= dev.get("transport", "ssh")
+
+    if transport == "docker_vtysh":
+        container = dev["container"]
+        res = subprocess.run(
+            ["docker", "exec", container, "vtysh", "-c", "show running-config"],
+            capture_output=True,
+            text=True,
+            check=True
+            )
+        
+        running_config = res.stdout
+    elif transport == "ssh":
+        device = load_device_params(name, dev)
+
+        with ConnectHandler(**device) as connection:
+            if device.get("secret"):
+                connection.enable()
+            running_config = connection.send_command("show running-config")
+    else:
+        print(f"[SKIP] {name}: Unknown transport ({transport})")
+        continue
+
+    date = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    config_file = CONFIG_OUT / f"{name.upper()}_RUNNING_{date}.cfg"
+    config_file.write_text(running_config, encoding="utf-8")
+    print(f"[OK] {name} ===========> {config_file}")

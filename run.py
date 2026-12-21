@@ -12,8 +12,8 @@ def run(script_name: str) -> None:
 
 def main() -> None:
     run("get_config.py")
-    run("drift_checker.py")
-    run("policy_check.py")
+    #run("drift_checker.py")
+    #run("policy_check.py")
 
 if __name__ == "__main__":
     main()

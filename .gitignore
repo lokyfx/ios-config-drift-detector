@@ -4,3 +4,4 @@ __pycache__/
 *.cfg
 .env
 notes.txt
+GNS3_SETUP_LAB

@@ -1,0 +1,17 @@
+devices:
+  frr-edge:
+    host: 192.168.122.2
+    transport: docker_vtysh
+    container: GNS3.frr-edge-saved-1.2a2ea4aa-e6cd-491c-a2e9-f0644effce74
+
+  R1:
+    host: 10.10.10.2
+    transport: ssh
+    port: 22
+    env_prefix: R1
+
+  R2:
+    host: 10.0.0.2
+    transport: ssh
+    port: 22
+    env_prefix: R2
