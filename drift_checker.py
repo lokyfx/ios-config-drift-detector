@@ -23,8 +23,9 @@ def get_running_configs(snapshots_dir: Path = RUNNING_FILE, pattern: str = "*.cf
     if not snapshots_dir.exists():
         raise FileNotFoundError(f"Snapshots directory not found: {snapshots_dir}")
 
+    #return the latest snapshot/running file.
     files = [p for p in snapshots_dir.glob(pattern) if p.is_file()]
-    return sorted(files, key=lambda p: (extract_device_name(p).lower(), p.name))
+    return sorted(files, key=lambda p: (extract_device_name(p).lower(), -p.stat().st_mtime))
 
 
 def resolve_golden_file(device_name: str, golden_dir: Path = GOLDEN_FILE) -> Path:
