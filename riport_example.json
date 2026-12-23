@@ -1,0 +1,71 @@
+{
+  "run_id": "2026-12-23T10-29-00Z",
+  "generated_at": "2026-12-23T10:29:00+02:00",
+  "totals": {
+    "devices": 2,
+    "ok": 0,
+    "drift": 1,
+    "policy_fail": 1,
+    "added": 10,
+    "removed": 8
+  },
+  "devices": [
+    {
+      "device": "R1",
+      "status": "POLICY_FAIL",
+      "severity": "high",
+      "snapshot": "snapshots/R1_RUNNING_2026-12-22_13-33.cfg",
+      "golden": "configs/R1_GOLDEN.cfg",
+      "counts": {
+        "added": 10,
+        "removed": 8,
+        "protected_hits": 2,
+        "secrets": 3
+      },
+      "sections": [
+        {
+          "id": "global",
+          "label": "Global",
+          "protected": false,
+          "added": 2,
+          "removed": 7,
+          "items": [
+            {
+              "id": "R1-001",
+              "op": "removed",
+              "category": "auth",
+              "protected": false,
+              "secret": true,
+              "text": "enable secret 5 <REDACTED>"
+            }
+          ]
+        },
+        {
+          "id": "interface GigabitEthernet0/0",
+          "label": "GigabitEthernet0/0",
+          "protected": true,
+          "added": 2,
+          "removed": 1,
+          "items": [
+            {
+              "id": "R1-008",
+              "op": "removed",
+              "category": "ip_address",
+              "protected": true,
+              "secret": false,
+              "text": " ip address 192.168.122.10 255.255.255.0"
+            },
+            {
+              "id": "R1-009",
+              "op": "added",
+              "category": "routing_protocol",
+              "protected": true,
+              "secret": false,
+              "text": " ip ospf 1 area 0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

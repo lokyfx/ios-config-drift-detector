@@ -18,9 +18,7 @@ from datetime import datetime
 
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_OUT= Path("snapshots")
-if not CONFIG_OUT:
-    CONFIG_OUT.mkdir(parents=True, exist_ok= True)
+CONFIG_OUT = BASE_DIR / "snapshots"
 
 
 
@@ -96,9 +94,9 @@ def load_device_params(name: str, dev: dict[str, Any]) -> dict[str, Any]:
     secret = os.getenv(f"{prefix}_SECRET")  #Secret is needed
 
     if not user:
-        raise ValueError(f"Missing SSH user in .env: ({p}_USER)")
+        raise ValueError(f"Missing SSH user in .env: ({prefix}_USER)")
     if not password:
-        raise ValueError(f"Missing SSH password in .env: ({p}_PASS)")
+        raise ValueError(f"Missing SSH password in .env: ({prefix}_PASS)")
 
     device: dict[str, Any] = {
         "device_type": dev.get("device_type", "cisco_ios"),
@@ -113,33 +111,40 @@ def load_device_params(name: str, dev: dict[str, Any]) -> dict[str, Any]:
 
     return device
 
-test_devices = load_inventory(get_inventory_path())
+def collect_configs() -> list[Path]:
+    CONFIG_OUT.mkdir(parents=True, exist_ok=True)
+    snapshots: list[Path] = []
 
-for name, dev in test_devices.items():
-    transport= dev.get("transport", "ssh")
+    for name, dev in load_inventory(get_inventory_path()).items():
+        transport = dev.get("transport", "ssh")
 
-    if transport == "docker_vtysh":
-        container = dev["container"]
-        res = subprocess.run(
-            ["docker", "exec", container, "vtysh", "-c", "show running-config"],
-            capture_output=True,
-            text=True,
-            check=True
+        if transport == "docker_vtysh":
+            container = dev["container"]
+            result = subprocess.run(
+                ["docker", "exec", container, "vtysh", "-c", "show running-config"],
+                capture_output=True,
+                text=True,
+                check=True,
             )
-        
-        running_config = res.stdout
-    elif transport == "ssh":
-        device = load_device_params(name, dev)
+            running_config = result.stdout
+        elif transport == "ssh":
+            device = load_device_params(name, dev)
+            with ConnectHandler(**device) as connection:
+                if device.get("secret"):
+                    connection.enable()
+                running_config = connection.send_command("show running-config")
+        else:
+            print(f"[SKIP] {name}: Unknown transport ({transport})")
+            continue
 
-        with ConnectHandler(**device) as connection:
-            if device.get("secret"):
-                connection.enable()
-            running_config = connection.send_command("show running-config")
-    else:
-        print(f"[SKIP] {name}: Unknown transport ({transport})")
-        continue
+        date = datetime.now().strftime("%Y-%m-%d_%H-%M")
+        config_file = CONFIG_OUT / f"{name.upper()}_RUNNING_{date}.cfg"
+        config_file.write_text(running_config, encoding="utf-8")
+        snapshots.append(config_file)
+        print(f"[OK] {name} ===========> {config_file}")
 
-    date = datetime.now().strftime("%Y-%m-%d_%H-%M")
-    config_file = CONFIG_OUT / f"{name.upper()}_RUNNING_{date}.cfg"
-    config_file.write_text(running_config, encoding="utf-8")
-    print(f"[OK] {name} ===========> {config_file}")
+    return snapshots
+
+
+if __name__ == "__main__":
+    collect_configs()

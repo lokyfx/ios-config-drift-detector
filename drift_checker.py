@@ -2,9 +2,10 @@ from pathlib import Path
 import time
 from datetime import datetime
 
-GOLDEN_FILE = Path("configs")
-RUNNING_FILE = Path("snapshots")
-DRIFT_DIR = "drifts"
+BASE_DIR = Path(__file__).resolve().parent
+GOLDEN_FILE = BASE_DIR / "configs"
+RUNNING_FILE = BASE_DIR / "snapshots"
+DRIFT_DIR = BASE_DIR / "drifts"
 
 def make_drift_path(output_dir: str = "drifts") -> Path:
     out_dir = Path(output_dir)
@@ -80,11 +81,11 @@ def get_drift_entries(source: list[str], reference: list[str]) -> list[tuple[str
     return entries
 
 
-def check_device_drifts(running_file: Path, golden_file: Path) -> Path:
+def check_device_drifts(running_file: Path, golden_file: Path) -> dict[str, object]:
     device_name = extract_device_name(running_file)
     golden_lines = load_clean_lines(golden_file)
     running_lines = load_clean_lines(running_file)
-    drift_path = make_drift_path(device_name)
+    drift_path = make_drift_path(str(DRIFT_DIR / device_name))
 
     # Get added lines that were added to the "running-config"
     added = get_drift_entries(running_lines, golden_lines)
@@ -92,10 +93,6 @@ def check_device_drifts(running_file: Path, golden_file: Path) -> Path:
 
     output: list[str] = [f"DEVICE: {device_name}", f"SNAPSHOT: {running_file}", f"GOLDEN: {golden_file}"]
 
-
-    if not added and not removed:
-        output.append("OK: No changes")
-        return
 
     if removed:
         for line, interface in removed:
@@ -107,25 +104,37 @@ def check_device_drifts(running_file: Path, golden_file: Path) -> Path:
         for line, interface in added:
             if interface:
                 output.append(f"CONTEXT: {interface}")
-            output.append(f"ADDED: - {line}")
+            output.append(f"ADDED: -{line}")
+
+    if not added and not removed:
+        output.append("OK: No changes")
 
     report = "\n".join(output) + "\n"
-
     drift_path.write_text(report, encoding="utf-8")
+    return {
+        "device": device_name,
+        "snapshot": running_file,
+        "golden": golden_file,
+        "added": added,
+        "removed": removed,
+    }
 
-def run_drift_checks() -> None:
+
+def run_drift_checks() -> list[dict[str, object]]:
     snapshots = get_running_configs()
     if not snapshots:
         print(f"No snapshot files found in {RUNNING_FILE}")
-        return
+        return []
 
+    results: list[dict[str, object]] = []
     for snapshot in snapshots:
         device_name = extract_device_name(snapshot)
         try:
             golden_file = resolve_golden_file(device_name)
-            check_device_drifts(snapshot, golden_file)
+            results.append(check_device_drifts(snapshot, golden_file))
         except FileNotFoundError as e:
             print(f"[SKIP] {device_name}: {e}")
+    return results
 
 
 if __name__ == "__main__":

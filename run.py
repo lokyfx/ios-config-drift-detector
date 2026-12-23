@@ -1,19 +1,12 @@
-import subprocess
-import sys
-from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent
-
-def run(script_name: str) -> None:
-    script_path = BASE_DIR / script_name
-    result = subprocess.run([sys.executable, str(script_path)])
-    if result.returncode != 0:
-        raise SystemExit(f"ERROR: {script_name} - EXIT CODE: {result.returncode}")
+from drift_checker import run_drift_checks
+from get_config import collect_configs
+from report_builder import write_json_report
 
 def main() -> None:
-    run("get_config.py")
-    run("drift_checker.py")
-    #run("policy_check.py")
+    collect_configs()
+    device_results = run_drift_checks()
+    report_path = write_json_report(device_results)
+    print(f"JSON report written: {report_path}")
 
 if __name__ == "__main__":
     main()

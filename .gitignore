@@ -5,3 +5,4 @@ __pycache__/
 .env
 notes.txt
 GNS3_SETUP_LAB
+.vscode/
