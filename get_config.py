@@ -69,6 +69,7 @@ class DeviceCreds:
     user: str
     password: str | None = None
 
+#Get all devices from inventory.yaml
 def load_inventory(path: str | Path = "inventory.yaml") -> dict[str, dict[str, Any]]:
     inv_path = Path(path)
     if not inv_path.exists():
@@ -80,7 +81,7 @@ def load_inventory(path: str | Path = "inventory.yaml") -> dict[str, dict[str, A
         raise ValueError(f"No devices found in inventory file: {inv_path}")
     return devices
 
-
+#Load specific device params and return report ready data
 def load_device_params(name: str, dev: dict[str, Any]) -> dict[str, Any]:
     host = dev.get("host")
     if not host:
@@ -110,6 +111,7 @@ def load_device_params(name: str, dev: dict[str, Any]) -> dict[str, Any]:
         device["secret"] = secret
 
     return device
+
 
 def collect_configs() -> list[Path]:
     CONFIG_OUT.mkdir(parents=True, exist_ok=True)
@@ -141,7 +143,7 @@ def collect_configs() -> list[Path]:
         config_file = CONFIG_OUT / f"{name.upper()}_RUNNING_{date}.cfg"
         config_file.write_text(running_config, encoding="utf-8")
         snapshots.append(config_file)
-        print(f"[OK] {name} ===========> {config_file}")
+        print(f"[OK] {name} =======> {Path(config_file).stem}")
 
     return snapshots
 

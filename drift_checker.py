@@ -7,6 +7,7 @@ GOLDEN_FILE = BASE_DIR / "configs"
 RUNNING_FILE = BASE_DIR / "snapshots"
 DRIFT_DIR = BASE_DIR / "drifts"
 
+#Create separate directories/files for devices drifts if not exist
 def make_drift_path(output_dir: str = "drifts") -> Path:
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -14,12 +15,14 @@ def make_drift_path(output_dir: str = "drifts") -> Path:
     timestamp = int(time.time())
     return out_dir / f"drift_{date} - {timestamp}.txt"
 
+#Extract device name from snapshot file name
 def extract_device_name(snapshot_path: Path) -> str:
     stem = snapshot_path.stem
     if "_RUNNING_" in stem:
         return stem.split("_RUNNING_", 1)[0]
     return stem.split("_",1)[0]
 
+#Return the latest running configs/snapshots
 def get_running_configs(snapshots_dir: Path = RUNNING_FILE, pattern: str = "*.cfg") -> list[Path]:
     if not snapshots_dir.exists():
         raise FileNotFoundError(f"Snapshots directory not found: {snapshots_dir}")
@@ -28,7 +31,7 @@ def get_running_configs(snapshots_dir: Path = RUNNING_FILE, pattern: str = "*.cf
     files = [p for p in snapshots_dir.glob(pattern) if p.is_file()]
     return sorted(files, key=lambda p: (extract_device_name(p).lower(), -p.stat().st_mtime))
 
-
+#Return path of golden config for specific device
 def resolve_golden_file(device_name: str, golden_dir: Path = GOLDEN_FILE) -> Path:
     candidates = [
         golden_dir / f"{device_name}.cfg",
@@ -64,7 +67,7 @@ def load_clean_lines(path:Path) -> list[str]:
 
     return clean
 
-
+#Pairs command with previous interface (where it does not start with " ") and returns entries
 def get_drift_entries(source: list[str], reference: list[str]) -> list[tuple[str, str | None]]:
     entries: list[tuple[str, str | None]] = []
     current_interface: str | None = None
@@ -80,7 +83,7 @@ def get_drift_entries(source: list[str], reference: list[str]) -> list[tuple[str
 
     return entries
 
-
+#Build drift file and return report params
 def check_device_drifts(running_file: Path, golden_file: Path) -> dict[str, object]:
     device_name = extract_device_name(running_file)
     golden_lines = load_clean_lines(golden_file)
@@ -119,7 +122,7 @@ def check_device_drifts(running_file: Path, golden_file: Path) -> dict[str, obje
         "removed": removed,
     }
 
-
+#Run drift check on multiple devices
 def run_drift_checks() -> list[dict[str, object]]:
     snapshots = get_running_configs()
     if not snapshots:
