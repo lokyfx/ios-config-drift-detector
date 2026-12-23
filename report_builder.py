@@ -123,8 +123,8 @@ def build_json_report(device_results: list[dict[str, Any]]) -> dict[str, Any]:
             "device": device,
             "status": status,
             "severity": severity,
-            "snapshot": _relative_path(result["snapshot"]),
-            "golden": _relative_path(result["golden"]),
+            "snapshot": Path(_relative_path(result["snapshot"])).stem,
+            "golden": Path(_relative_path(result["golden"])).stem,
             "counts": {
                 "added": len(added),
                 "removed": len(removed),
