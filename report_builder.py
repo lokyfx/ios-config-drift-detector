@@ -152,8 +152,14 @@ def build_json_report(device_results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def write_json_report(device_results: list[dict[str, Any]], path: Path = REPORT_FILE) -> Path:
+def write_json_report(device_results: list[dict[str, Any]], path: Path | None = None) -> Path:
     report = build_json_report(device_results)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if path is None:
+        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        reports_dir = BASE_DIR / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        path = reports_dir / f"report_{stamp}.json"
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
