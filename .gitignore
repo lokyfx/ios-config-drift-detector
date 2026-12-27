@@ -6,3 +6,10 @@ __pycache__/
 notes.txt
 GNS3_SETUP_LAB
 .vscode/
+
+# React / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+.DS_Store
