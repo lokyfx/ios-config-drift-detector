@@ -2,8 +2,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+import yaml
 
 app = FastAPI()
 app.add_middleware(
@@ -15,6 +16,7 @@ app.add_middleware(
 
 BASE = Path(__file__).parent
 reports_dir = BASE / "reports"
+inventory_dir = BASE / "inventory"
 
 
 def latest_report():
@@ -52,3 +54,19 @@ def run_script():
 @app.get("/api/report")
 def get_report():
     return latest_report() or {"error": "No report_*.json!"}
+
+@app.get("/api/inventory")
+def get_inventory():
+    files = sorted(inventory_dir.glob("*.yaml"))
+    if not files:
+        raise HTTPException(status_code = 404, detail="No inventory YAML found")
+    data = yaml.safe_load(files[0].read_text(encoding="utf-8")) or {}
+    return data
+
+@app.post("/api/inventory")
+def update_inventory(payload: dict):
+    files = sorted(inventory_dir.glob("*.yaml"))
+    if not files:
+        raise HTTPException(status_code = 404, detail="No inventory YAML found")
+    files[0].write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+    return {"status": "OK"}
