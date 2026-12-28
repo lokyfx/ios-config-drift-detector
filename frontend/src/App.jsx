@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import handleDownloadJson from "./Download_Report.jsx";
+import InventoryEditor from "./UpdateInventory.jsx";
 
 const API_URL = "http://localhost:8000";
 
@@ -49,6 +50,7 @@ export default function App() {
             <h1 className="title">NetDrift</h1>
             <p className="subtitle">GNS3 Configuration Drift Checker</p>
           </div>
+          <InventoryEditor />
           <button
             onClick={handleRun}
             disabled={loading}
@@ -84,7 +86,7 @@ export default function App() {
               : "No report to display"}
           </pre>
         </section>
-
+        
         {output && (
           <section className="card">
             <div className="card-header">

@@ -93,3 +93,86 @@
   overflow-x: auto;
   color: #e4e4e7;
 }
+
+.inv-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.inv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.inv-input {
+  padding: 6px 8px;
+  border: 1px solid #3a3f4b;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+  min-width: 120px;
+}
+
+.inv-name {
+  width: 95px;
+  min-width: 95px;
+  font-weight: 600;
+}
+
+.inv-select {
+  width: 130px;
+  min-width: 130px;
+}
+
+.inv-port {
+  width: 72px;
+  min-width: 72px;
+}
+
+.inv-prefix {
+  width: 95px;
+  min-width: 95px;
+}
+
+.inv-wide {
+  flex: 1;
+  min-width: 220px;
+}
+
+.inv-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.inv-btn {
+  padding: 6px 12px;
+  border: 1px solid #3a3f4b;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.inv-btn:hover {
+  border-color: #6b7280;
+}
+
+.inv-del {
+  padding: 6px 9px;
+}
+
+.inv-save {
+  font-weight: 600;
+}
+
+.inv-msg {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
