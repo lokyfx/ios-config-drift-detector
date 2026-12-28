@@ -123,8 +123,9 @@ def check_device_drifts(running_file: Path, golden_file: Path) -> dict[str, obje
     }
 
 #Run drift check on multiple devices
-def run_drift_checks() -> list[dict[str, object]]:
-    snapshots = get_running_configs()
+def run_drift_checks(snapshots: list[Path] | None = None) -> list[dict[str, object]]:
+    if snapshots is None:
+        snapshots = get_running_configs()
     if not snapshots:
         print(f"No snapshot files found in {RUNNING_FILE}")
         return []
