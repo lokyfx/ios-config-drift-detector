@@ -123,7 +123,7 @@ export default function InventoryEditor() {
       ))}
 
       <div className="inv-actions">
-        <button type="button" className="inv-btn" onClick={addDevice}>+ Add</button>
+        <button type="button" className="button" onClick={addDevice}>+ Add</button>
         <button type="button" className="inv-btn inv-save" onClick={save}>Save</button>
         {msg && <span className="inv-msg">{msg}</span>}
       </div>

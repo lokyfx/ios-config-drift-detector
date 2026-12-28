@@ -92,7 +92,7 @@ export default function App() {
               {report?.file ? report.file : "No loaded report"}
             </span>
           </div>
-          <pre className="pre">
+          <pre className="pre" style={{ maxHeight: 900, overflow: "auto" }}>
             {report?.data
               ? JSON.stringify(report.data, null, 2)
               : "No report to display"}
