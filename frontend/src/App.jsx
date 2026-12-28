@@ -10,6 +10,7 @@ export default function App() {
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showInventory, setShowInventory] = useState(false);
 
   useEffect(() => {
     fetch(`${API_URL}/api/report`)
@@ -50,7 +51,18 @@ export default function App() {
             <h1 className="title">NetDrift</h1>
             <p className="subtitle">GNS3 Configuration Drift Checker</p>
           </div>
-          <InventoryEditor />
+          <div className="inv-toggle-bar">
+        <button
+          type="button"
+          className="button"
+          aria-expanded={showInventory}
+          onClick={() => setShowInventory((prev) => !prev)}
+        >
+          {showInventory ? "Hide Inventory" : "Edit Inventory"}
+        </button>
+      </div>
+
+      {showInventory && <InventoryEditor />}
           <button
             onClick={handleRun}
             disabled={loading}
