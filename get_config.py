@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 import paramiko
 from dotenv import load_dotenv
-from netmiko import ConnectHandler
+from netmiko import ConnectHandler, NetMikoTimeoutException
+from netmiko.exceptions import NetmikoAuthenticationException, NetmikoTimeoutException
 from paramiko.kex_group1 import KexGroup1
 from paramiko.kex_group14 import KexGroup14
 import yaml
@@ -131,13 +132,16 @@ def collect_configs() -> list[Path]:
             running_config = result.stdout
         elif transport == "ssh":
             device = load_device_params(name, dev)
-            with ConnectHandler(**device) as connection:
-                if device.get("secret"):
-                    connection.enable()
-                running_config = connection.send_command("show running-config")
-        else:
-            print(f"[SKIP] {name}: Unknown transport ({transport})")
-            continue
+            running_config = None
+            try:
+                with ConnectHandler(**device) as connection:
+                    if device.get("secret"):
+                        connection.enable()
+                    running_config = connection.send_command("show running-config")
+            except Exception as exc:
+                msg = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+                print(f"[ERR] {name}: {msg}")
+                continue
 
         date = datetime.now().strftime("%Y-%m-%d_%H-%M")
         config_file = CONFIG_OUT / f"{name.upper()}_RUNNING_{date}.cfg"
